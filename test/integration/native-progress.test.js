@@ -27,10 +27,13 @@ describe("Busy signal native progress", () => {
     second.clear();
     second.dispose();
 
-    assert.deepEqual(
-      reporter.update.mock.calls.map((call) => call.arguments),
-      [[{ count: 1 }], [{ count: 2 }], [{ count: 2 }], [{ count: 1 }], [{ count: 0 }]],
-    );
+    assert.deepEqual(globalThis.callArgs(reporter.update), [
+      [{ count: 1 }],
+      [{ count: 2 }],
+      [{ count: 2 }],
+      [{ count: 1 }],
+      [{ count: 0 }],
+    ]);
   });
 
   it("retires the native reporter with the package and ignores old providers", async () => {
