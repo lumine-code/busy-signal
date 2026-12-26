@@ -1,11 +1,13 @@
-const windowService = require("./helpers/window-service");
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
+const windowService = require("../helpers/window-service");
 describe("Busy signal status payload lifetime", () => {
   let main, hub, consumer, bars, providers, StatusBarView;
   const tiles = (bar) =>
     bar.getRightTiles().filter((tile) => tile.getItem().matches?.("busy-signal"));
 
   beforeEach(async () => {
-    jasmine.attachToDOM(lumine.workspace.getElement());
+    globalThis.attachToDOM(lumine.workspace.getElement());
     await lumine.packages.activatePackage("status-bar");
     StatusBarView = lumine.packages.getActivePackage("status-bar").mainModule.statusBar.constructor;
     main = (await lumine.packages.activatePackage("busy-signal")).mainModule;
@@ -26,7 +28,7 @@ describe("Busy signal status payload lifetime", () => {
     if (!bar) {
       bar = new StatusBarView();
       bars.push(bar);
-      jasmine.attachToDOM(bar.element);
+      globalThis.attachToDOM(bar.element);
     }
     const provider = hub.provide("status-bar", "2.0.0", windowService(bar));
     providers.push(provider);
@@ -41,10 +43,10 @@ describe("Busy signal status payload lifetime", () => {
 
     second.provider.dispose();
 
-    expect(tiles(first.bar).length).toBe(1);
-    expect(main.instance.element.tooltipContent?.textContent).toContain("Shared live task");
+    assert.equal(tiles(first.bar).length, 1);
+    assert.ok(main.instance.element.tooltipContent?.textContent.includes("Shared live task"));
     first.provider.dispose();
-    expect(tiles(first.bar).length).toBe(0);
+    assert.equal(tiles(first.bar).length, 0);
     task.dispose();
   });
 
@@ -55,14 +57,14 @@ describe("Busy signal status payload lifetime", () => {
     task.add("Completed task");
     task.remove("Completed task");
     task.add("Still busy");
-    expect(tiles(first.bar).length).toBe(0);
-    expect(tiles(second.bar).length).toBe(1);
+    assert.equal(tiles(first.bar).length, 0);
+    assert.equal(tiles(second.bar).length, 1);
 
     second.provider.dispose();
 
-    expect(tiles(first.bar).length).toBe(1);
-    expect(main.instance.element.tooltipContent?.textContent).toContain("Completed task");
-    expect(main.instance.element.tooltipContent?.textContent).toContain("Still busy");
+    assert.equal(tiles(first.bar).length, 1);
+    assert.ok(main.instance.element.tooltipContent?.textContent.includes("Completed task"));
+    assert.ok(main.instance.element.tooltipContent?.textContent.includes("Still busy"));
     task.dispose();
   });
 
@@ -76,18 +78,18 @@ describe("Busy signal status payload lifetime", () => {
     second.provider.dispose();
     first.provider.dispose();
 
-    expect(tiles(current.bar).length).toBe(1);
-    expect(main.instance.element.isConnected).toBe(true);
+    assert.equal(tiles(current.bar).length, 1);
+    assert.equal(main.instance.element.isConnected, true);
   });
 
-  it("serializes replacement consumption during tile allocation before moving the singleton", () => {
+  it("serializes replacement consumption during tile allocation before moving the singleton", (t) => {
     const olderBar = new StatusBarView(),
       newerBar = new StatusBarView();
     bars.push(olderBar, newerBar);
-    jasmine.attachToDOM(olderBar.element);
-    jasmine.attachToDOM(newerBar.element);
+    globalThis.attachToDOM(olderBar.element);
+    globalThis.attachToDOM(newerBar.element);
     const add = olderBar.addRightTile.bind(olderBar);
-    spyOn(olderBar, "addRightTile").and.callFake((options) => {
+    t.mock.method(olderBar, "addRightTile", (options) => {
       const tile = add(options);
       provide(newerBar);
       return tile;
@@ -95,18 +97,18 @@ describe("Busy signal status payload lifetime", () => {
 
     provide(olderBar);
 
-    expect(tiles(olderBar).length).toBe(0);
-    expect(tiles(newerBar).length).toBe(1);
-    expect(main.instance.element.isConnected).toBe(true);
-    expect(main.instance.element.parentElement).toBe(newerBar.rightPanel);
+    assert.equal(tiles(olderBar).length, 0);
+    assert.equal(tiles(newerBar).length, 1);
+    assert.equal(main.instance.element.isConnected, true);
+    assert.equal(main.instance.element.parentElement, newerBar.rightPanel);
   });
 
-  it("retires a tile returned after package deactivation during allocation", () => {
+  it("retires a tile returned after package deactivation during allocation", (t) => {
     const bar = new StatusBarView();
     bars.push(bar);
-    jasmine.attachToDOM(bar.element);
+    globalThis.attachToDOM(bar.element);
     const add = bar.addRightTile.bind(bar);
-    spyOn(bar, "addRightTile").and.callFake((options) => {
+    t.mock.method(bar, "addRightTile", (options) => {
       const tile = add(options);
       main.deactivate();
       return tile;
@@ -114,26 +116,26 @@ describe("Busy signal status payload lifetime", () => {
 
     provide(bar);
 
-    expect(tiles(bar).length).toBe(0);
-    expect(main.instance.element.isConnected).toBe(false);
-    expect(main.instance.element.tooltip).toBeNull();
+    assert.equal(tiles(bar).length, 0);
+    assert.equal(main.instance.element.isConnected, false);
+    assert.equal(main.instance.element.tooltip, null);
   });
 
   it("keeps the singleton on the exact latest surviving A-B-A connection", () => {
     const first = provide(),
       middle = provide(),
       newest = provide(first.bar);
-    expect(tiles(first.bar).length).toBe(1);
-    expect(tiles(middle.bar).length).toBe(0);
-    expect(first.bar.element.contains(main.instance.element)).toBe(true);
+    assert.equal(tiles(first.bar).length, 1);
+    assert.equal(tiles(middle.bar).length, 0);
+    assert.equal(first.bar.element.contains(main.instance.element), true);
 
     newest.provider.dispose();
-    expect(tiles(first.bar).length).toBe(0);
-    expect(tiles(middle.bar).length).toBe(1);
-    expect(middle.bar.element.contains(main.instance.element)).toBe(true);
+    assert.equal(tiles(first.bar).length, 0);
+    assert.equal(tiles(middle.bar).length, 1);
+    assert.equal(middle.bar.element.contains(main.instance.element), true);
 
     middle.provider.dispose();
-    expect(tiles(first.bar).length).toBe(1);
-    expect(first.bar.element.contains(main.instance.element)).toBe(true);
+    assert.equal(tiles(first.bar).length, 1);
+    assert.equal(first.bar.element.contains(main.instance.element), true);
   });
 });

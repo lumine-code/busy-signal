@@ -1,13 +1,15 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Busy signal native progress", () => {
   let main, reporter;
 
-  beforeEach(async () => {
+  beforeEach(async (t) => {
     await lumine.packages.deactivatePackage("busy-signal");
     reporter = {
-      update: jasmine.createSpy("update").and.returnValue(Promise.resolve()),
-      dispose: jasmine.createSpy("dispose").and.returnValue(Promise.resolve()),
+      update: t.mock.fn(async () => {}),
+      dispose: t.mock.fn(async () => {}),
     };
-    spyOn(lumine.application, "createTaskProgress").and.returnValue(reporter);
+    t.mock.method(lumine.application, "createTaskProgress", () => reporter);
     main = (await lumine.packages.activatePackage("busy-signal")).mainModule;
   });
 
@@ -25,21 +27,18 @@ describe("Busy signal native progress", () => {
     second.clear();
     second.dispose();
 
-    expect(reporter.update.calls.allArgs()).toEqual([
-      [{ count: 1 }],
-      [{ count: 2 }],
-      [{ count: 2 }],
-      [{ count: 1 }],
-      [{ count: 0 }],
-    ]);
+    assert.deepEqual(
+      reporter.update.mock.calls.map((call) => call.arguments),
+      [[{ count: 1 }], [{ count: 2 }], [{ count: 2 }], [{ count: 1 }], [{ count: 0 }]],
+    );
   });
 
   it("retires the native reporter with the package and ignores old providers", async () => {
     const task = main.provideBusySignal().create();
     task.add("Building");
     await lumine.packages.deactivatePackage("busy-signal");
-    expect(reporter.dispose).toHaveBeenCalledTimes(1);
+    assert.equal(reporter.dispose.mock.callCount(), 1);
     task.add("Stale work");
-    expect(reporter.update).toHaveBeenCalledTimes(1);
+    assert.equal(reporter.update.mock.callCount(), 1);
   });
 });

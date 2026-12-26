@@ -1,3 +1,5 @@
+const { describe, beforeEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Busy signal registry retirement", () => {
   let main, service, registry;
   beforeEach(async () => {
@@ -12,9 +14,9 @@ describe("Busy signal registry retirement", () => {
     const late = service.create();
     late.add("Late old task");
 
-    expect(registry.providers.size).toBe(0);
-    expect(registry.getTilesActive()).toEqual([]);
-    expect(current.mainModule.instance.registry.providers.size).toBe(0);
+    assert.equal(registry.providers.size, 0);
+    assert.deepEqual(registry.getTilesActive(), []);
+    assert.equal(current.mainModule.instance.registry.providers.size, 0);
     late.dispose();
   });
 
@@ -30,9 +32,12 @@ describe("Busy signal registry retirement", () => {
     provider.dispose();
     provider.dispose();
 
-    expect(calls).toBe(1);
-    expect(registry.providers.size).toBe(0);
-    expect(registry.getTilesOld().map((entry) => entry.title)).toEqual(["Completed at disposal"]);
+    assert.equal(calls, 1);
+    assert.equal(registry.providers.size, 0);
+    assert.deepEqual(
+      registry.getTilesOld().map((entry) => entry.title),
+      ["Completed at disposal"],
+    );
   });
 
   it("does not resurrect a disposed provider's work from its disposal callback", () => {
@@ -46,10 +51,11 @@ describe("Busy signal registry retirement", () => {
 
     provider.dispose();
 
-    expect(registry.providers.size).toBe(0);
-    expect(registry.getTilesActive()).toEqual([]);
-    expect(registry.getTilesOld().map((entry) => entry.title)).toEqual([
-      "Completed before callback",
-    ]);
+    assert.equal(registry.providers.size, 0);
+    assert.deepEqual(registry.getTilesActive(), []);
+    assert.deepEqual(
+      registry.getTilesOld().map((entry) => entry.title),
+      ["Completed before callback"],
+    );
   });
 });
