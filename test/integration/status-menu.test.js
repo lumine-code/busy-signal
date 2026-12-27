@@ -19,6 +19,7 @@ describe("read-only busy indicator", () => {
     assert.equal(element.classList.contains("is-read-only"), true);
     assert.ok(element.tooltipContent.textContent.includes("Indexing"));
     assert.equal(element.titles[0].options, undefined);
+    assert.equal(element.titles[0].provider, undefined);
     element.click();
     element.dispatchEvent(new MouseEvent("auxclick", { button: 1 }));
     element.tooltipContent.lastElementChild.click();
