@@ -15,8 +15,6 @@
       margin-top: -3px;
       margin-left: -3px;
       border-radius: 50%;
-
-      transition: background 0.5s linear;
     }
   }
 
@@ -29,7 +27,10 @@
   &.busy {
     &::before {
       background-color: var(--text-color-warning);
-      animation: busy-signal-bounce 1s infinite ease-in-out;
+      /* Keep the status visible without driving frames for the whole task. */
+      @media (prefers-reduced-motion: no-preference) {
+        animation: busy-signal-bounce 320ms ease-in-out;
+      }
     }
   }
 }
@@ -42,13 +43,5 @@
 
   50% {
     transform: scale(0.6);
-  }
-}
-
-/* Respect reduced motion while retaining visible status indicators. */
-@media (prefers-reduced-motion: reduce) {
-  .busy-signal:is(.idle, .busy)::before {
-    animation: none;
-    transition: none;
   }
 }

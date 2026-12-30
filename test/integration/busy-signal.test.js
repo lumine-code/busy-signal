@@ -74,6 +74,26 @@ describe("busy-signal", () => {
       assert.equal(element.tooltipContent.textContent, "Idle");
     });
 
+    it("signals the start of work once and stays busy without a continuous animation", () => {
+      const style = () => getComputedStyle(element, "::before");
+      const idle = style().backgroundColor;
+      const provider = mainModule.provideBusySignal().create();
+      provider.add("Indexing");
+      const busy = style().backgroundColor;
+      assert.notEqual(busy, idle);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        assert.equal(style().animationName, "none");
+      } else {
+        assert.equal(style().animationName, "busy-signal-bounce");
+        assert.equal(style().animationIterationCount, "1");
+      }
+      tick(2000);
+      assert.equal(style().backgroundColor, busy);
+      provider.remove("Indexing");
+      assert.equal(style().animationName, "none");
+      assert.equal(style().backgroundColor, idle);
+    });
+
     it("removes the status-bar tile on deactivation", async () => {
       await lumine.packages.deactivatePackage("busy-signal");
       assert.equal(container.contains(element), false);

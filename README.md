@@ -8,7 +8,7 @@ A base package that provides an easy-to-use API for other packages to signal the
 
 ## Features
 
-- **Animated dot indicator**: a colored dot in the status bar pulses orange while busy and turns green when idle.
+- **Status indicator** — The dot pulses once when work starts, stays orange while busy and turns green when idle. Reduced motion skips the pulse.
 - **Minimum display duration**: the busy state is shown for at least 1 second to avoid flickering on fast operations.
 - **Hover tooltip**: shows the currently running tasks and a history of recently completed ones with their durations.
 - **Read-only messages**: displays task information without click actions or context menus.
@@ -22,7 +22,7 @@ To install `busy-signal` search for it in the Install pane of the Lumine setting
 
 ## Usage
 
-Other packages report their work through the `busy-signal` service. `create()` hands out a provider for work that starts and finishes; the busy dot spins while any provider has a live message.
+Other packages report their work through the `busy-signal` service. `create()` returns a provider for work that starts and finishes. The indicator stays busy while any provider has a live message.
 
 ```js
 consumeBusySignal(busySignal) {
