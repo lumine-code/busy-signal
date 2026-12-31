@@ -27,18 +27,39 @@
   &.busy {
     &::before {
       background-color: var(--text-color-warning);
-      /* Keep the status visible without driving frames for the whole task. */
       @media (prefers-reduced-motion: no-preference) {
-        animation: busy-signal-bounce 320ms ease-in-out;
+        /* Six steps per 200 ms segment keep the pulse near 30 Hz. */
+        animation: busy-signal-bounce 1.6s steps(6) infinite;
       }
     }
   }
+}
+
+body:is(.is-blurred, :has(.cursors:not(.is-blinking) > .hidden-input:focus))
+  .busy-signal.busy::before {
+  animation-play-state: paused;
+}
+
+.disable-animations .busy-signal.busy::before {
+  animation: none;
 }
 
 @keyframes busy-signal-bounce {
   0%,
   100% {
     transform: scale(1);
+  }
+  12.5%,
+  87.5% {
+    transform: scale(0.95);
+  }
+  25%,
+  75% {
+    transform: scale(0.8);
+  }
+  37.5%,
+  62.5% {
+    transform: scale(0.65);
   }
 
   50% {

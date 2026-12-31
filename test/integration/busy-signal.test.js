@@ -74,18 +74,37 @@ describe("busy-signal", () => {
       assert.equal(element.tooltipContent.textContent, "Idle");
     });
 
-    it("signals the start of work once and stays busy without a continuous animation", () => {
+    it("pulses for the duration of a job and stops when the dot returns to idle", () => {
       const style = () => getComputedStyle(element, "::before");
       const idle = style().backgroundColor;
       const provider = mainModule.provideBusySignal().create();
       provider.add("Indexing");
       const busy = style().backgroundColor;
       assert.notEqual(busy, idle);
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (
+        matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        element.closest(".disable-animations")
+      ) {
         assert.equal(style().animationName, "none");
       } else {
         assert.equal(style().animationName, "busy-signal-bounce");
-        assert.equal(style().animationIterationCount, "1");
+        assert.equal(style().animationIterationCount, "infinite");
+        assert.equal(style().animationDuration, "1.6s");
+        const pulse = element
+          .getAnimations({ subtree: true })
+          .find((a) => a.animationName === "busy-signal-bounce");
+        assert.ok(pulse);
+        pulse.pause();
+        for (const [ms, scale] of [
+          [0, 1],
+          [800, 0.6],
+          [1600, 1],
+        ]) {
+          // Sample within a step, away from the keyframe boundary.
+          pulse.currentTime = ms + 16;
+          assert.ok(Math.abs(new DOMMatrix(style().transform).a - scale) < 0.01);
+        }
+        pulse.play();
       }
       tick(2000);
       assert.equal(style().backgroundColor, busy);

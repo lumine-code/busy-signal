@@ -9,7 +9,7 @@ Report work in progress on the status bar's busy indicator.
 | Consumed by | `consumeBusySignal(busySignal)`                             |
 | Owner       | [`busy-signal`](https://github.com/lumine-code/busy-signal) |
 
-`create()` returns a provider for work with a defined start and finish, such as compiling, scanning or loading a tool. The dot pulses once when work starts unless reduced motion is enabled. It stays orange while any provider has a live message and returns to green once the last message clears and the minimum display time has elapsed. A process that runs for the whole session would keep the indicator busy indefinitely.
+`create()` returns a provider for work with a defined start and finish, such as compiling, scanning or loading a tool. The pulse can pause during input without changing the reported state. It stays orange while any provider has a live message and returns to green once the last message clears and the minimum display time has elapsed. A process that runs for the whole session would keep the indicator busy indefinitely.
 
 ## Registration
 
