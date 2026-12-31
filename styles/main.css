@@ -35,8 +35,7 @@
   }
 }
 
-body:is(.is-blurred, :has(.cursors:not(.is-blinking) > .hidden-input:focus))
-  .busy-signal.busy::before {
+body:is(.is-blurred, [data-lumine-input-active]) .busy-signal.busy::before {
   animation-play-state: paused;
 }
 
